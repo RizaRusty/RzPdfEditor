@@ -1,0 +1,1328 @@
+import { CheckBox, ComboBox, LineEdit, ScrollView, Slider, TextEdit } from "std-widgets.slint";
+
+export struct ThumbItem {
+    img: image,
+    no: int,
+    selected: bool,
+}
+
+component RibbonButton inherits VerticalLayout {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> enabled: true;
+    callback clicked();
+    spacing: 3px;
+    Rectangle {
+        width: 56px;
+        height: 42px;
+        border-radius: 6px;
+        background: enabled ? (touch.pressed ? #d9e2ee : touch.has-hover ? #ffffff : #fbfcfd) : #edf0f3;
+        border-width: 1px;
+        border-color: enabled ? #c3cad4 : #dde2e8;
+        Image {
+            source: root.icon;
+            width: 24px;
+            height: 24px;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            opacity: root.enabled ? 1.0 : 0.35;
+        }
+        touch := TouchArea {
+            enabled: root.enabled;
+            clicked => { root.clicked(); }
+        }
+    }
+    Text {
+        text: root.label;
+        font-size: 11px;
+        color: root.enabled ? #1b1b1b : #8a93a3;
+        horizontal-alignment: center;
+    }
+}
+
+component RibbonGroup inherits VerticalLayout {
+    in property <string> title;
+    spacing: 2px;
+    Rectangle {
+        background: transparent;
+        HorizontalLayout {
+            spacing: 8px;
+            padding-left: 8px;
+            padding-right: 8px;
+            @children
+        }
+    }
+    Text {
+        text: root.title;
+        font-size: 11px;
+        font-weight: 600;
+        color: #5a6577;
+        horizontal-alignment: center;
+    }
+}
+
+component TabButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> active: false;
+    callback clicked();
+    width: 76px;
+    height: 24px;
+    background: active ? #f3f3f3 : transparent;
+    border-width: 1px;
+    border-color: active ? #ccd2db : transparent;
+    Text {
+        text: root.label;
+        font-size: 12px;
+        font-weight: active ? 700 : 400;
+        color: #243044;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    TouchArea { clicked => { root.clicked(); } }
+}
+
+component SmallButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> accent: false;
+    callback clicked();
+    height: 26px;
+    border-radius: 5px;
+    background: !enabled ? #dfe3e8 : accent ? (touch.pressed ? #d96a06 : #f6871f) : (touch.pressed ? #d3dae2 : touch.has-hover ? #ffffff : #f4f6f8);
+    border-width: 1px;
+    border-color: accent && enabled ? #d96a06 : #b9c1cc;
+    Text {
+        text: root.label;
+        font-size: 12px;
+        color: enabled ? (accent ? #ffffff : #243044) : #9aa3b2;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+component StartScreen inherits Rectangle {
+    in property <[string]> recent-files;
+    callback open-file();
+    callback scan-in();
+    callback open-recent(string);
+    background: #eceef1;
+    // Absolutely positioned: a layout inside a non-layout element is not
+    // stretched by the parent, so center using the component's own size.
+    Text {
+        x: 0px;
+        y: root.height / 2 - 96px;
+        width: root.width;
+        text: "RzPdfEditor";
+        font-size: 36px;
+        font-weight: 700;
+        color: #202634;
+        horizontal-alignment: center;
+    }
+    Text {
+        x: 0px;
+        y: root.height / 2 - 44px;
+        width: root.width;
+        text: "Open a PDF to get started";
+        font-size: 14px;
+        color: #5a6577;
+        horizontal-alignment: center;
+    }
+    SmallButton {
+        x: (root.width - 280px) / 2;
+        y: root.height / 2 - 8px;
+        label: "Open File";
+        accent: true;
+        width: 150px;
+        clicked => { root.open-file(); }
+    }
+    SmallButton {
+        x: (root.width - 280px) / 2 + 160px;
+        y: root.height / 2 - 8px;
+        label: "Scan IN";
+        width: 120px;
+        clicked => { root.scan-in(); }
+    }
+    if root.recent-files.length == 0: Text {
+        x: 0px;
+        y: root.height / 2 + 40px;
+        width: root.width;
+        text: "No recent files yet";
+        font-size: 12px;
+        color: #8a93a3;
+        horizontal-alignment: center;
+    }
+    for f[i] in root.recent-files: Rectangle {
+        x: (root.width - 480px) / 2;
+        y: root.height / 2 + 36px + i * 34px;
+        width: 480px;
+        height: 28px;
+        border-radius: 5px;
+        background: recent-touch.has-hover ? #ffffff : transparent;
+        Text {
+            x: 10px;
+            width: parent.width - 16px;
+            text: f;
+            font-size: 12px;
+            color: #243044;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        recent-touch := TouchArea { clicked => { root.open-recent(f); } }
+    }
+}
+
+component RecentPopup inherits Rectangle {
+    in property <[string]> recent-files;
+    callback open-recent(string);
+    callback close();
+    background: #ffffff;
+    border-width: 1px;
+    border-color: #b9c1cc;
+    border-radius: 6px;
+    Text {
+        x: 12px;
+        y: 10px;
+        width: 300px;
+        text: "Recent files";
+        font-size: 13px;
+        font-weight: 700;
+        color: #202634;
+    }
+    SmallButton {
+        x: root.width - 76px;
+        y: 8px;
+        label: "Close";
+        width: 64px;
+        clicked => { root.close(); }
+    }
+    ScrollView {
+        x: 10px;
+        y: 44px;
+        width: root.width - 20px;
+        height: root.height - 54px;
+        VerticalLayout {
+            spacing: 4px;
+            if root.recent-files.length == 0: Text {
+                text: "No recent files yet";
+                font-size: 12px;
+                color: #8a93a3;
+            }
+            for f in root.recent-files: Rectangle {
+                height: 26px;
+                border-radius: 4px;
+                background: pop-touch.has-hover ? #eef2f7 : transparent;
+                Text {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    text: f;
+                    font-size: 12px;
+                    color: #243044;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                pop-touch := TouchArea {
+                    clicked => { root.open-recent(f); }
+                }
+            }
+        }
+    }
+}
+
+component ErrorDialog inherits Rectangle {
+    in property <string> message;
+    callback dismiss();
+    width: 440px;
+    height: 170px;
+    background: #ffffff;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #b9c1cc;
+    Text {
+        x: 18px;
+        y: 14px;
+        width: 404px;
+        text: "RzPdfEditor";
+        font-size: 14px;
+        font-weight: 700;
+        color: #202634;
+    }
+    Text {
+        x: 18px;
+        y: 42px;
+        width: 404px;
+        height: 72px;
+        text: root.message;
+        font-size: 13px;
+        color: #374151;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+    SmallButton {
+        x: root.width - 114px;
+        y: root.height - 44px;
+        label: "OK";
+        accent: true;
+        width: 96px;
+        clicked => { root.dismiss(); }
+    }
+}
+
+component ConfirmDialog inherits Rectangle {
+    in property <string> message;
+    callback ok();
+    callback cancelled();
+    width: 380px;
+    height: 150px;
+    background: #ffffff;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #b9c1cc;
+    Text {
+        x: 18px;
+        y: 16px;
+        width: 344px;
+        height: 64px;
+        text: root.message;
+        font-size: 13px;
+        color: #1b1b1b;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+    SmallButton {
+        x: 18px;
+        y: root.height - 44px;
+        label: "Cancel";
+        width: 96px;
+        clicked => { root.cancelled(); }
+    }
+    SmallButton {
+        x: root.width - 114px;
+        y: root.height - 44px;
+        label: "OK";
+        accent: true;
+        width: 96px;
+        clicked => { root.ok(); }
+    }
+}
+
+component TextDialog inherits Rectangle {
+    in property <string> title;
+    in-out property <string> text;
+    callback ok();
+    callback cancelled();
+    width: 380px;
+    height: 190px;
+    background: #ffffff;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #b9c1cc;
+    Text {
+        x: 18px;
+        y: 14px;
+        width: 344px;
+        text: root.title;
+        font-size: 14px;
+        font-weight: 700;
+        color: #202634;
+    }
+    Rectangle {
+        x: 18px;
+        y: 42px;
+        width: 344px;
+        height: 82px;
+        background: #fbfcfd;
+        border-width: 1px;
+        border-color: #b9c1cc;
+        border-radius: 5px;
+        TextEdit {
+            x: 6px;
+            y: 6px;
+            width: parent.width - 12px;
+            height: parent.height - 12px;
+            font-size: 13px;
+            text <=> root.text;
+        }
+    }
+    SmallButton {
+        x: 18px;
+        y: root.height - 44px;
+        label: "Cancel";
+        width: 96px;
+        clicked => { root.cancelled(); }
+    }
+    SmallButton {
+        x: root.width - 114px;
+        y: root.height - 44px;
+        label: "OK";
+        accent: true;
+        width: 96px;
+        clicked => { root.ok(); }
+    }
+}
+
+component ColorSwatch inherits VerticalLayout {
+    in property <color> swatch;
+    in property <string> label;
+    callback clicked();
+    spacing: 2px;
+    Rectangle {
+        width: 30px;
+        height: 30px;
+        border-radius: 5px;
+        background: root.swatch;
+        border-width: 1px;
+        border-color: #9aa3b2;
+        TouchArea { clicked => { root.clicked(); } }
+    }
+    Text {
+        text: root.label;
+        font-size: 10px;
+        color: #243044;
+        horizontal-alignment: center;
+    }
+}
+
+component ScanDialog inherits Rectangle {
+    in property <[string]> devices;
+    in-out property <int> device-index: 0;
+    in-out property <int> dpi-index: 1;
+    in-out property <bool> color-mode: true;
+    in property <string> error-text: "";
+    callback scan();
+    callback cancelled();
+    width: 480px;
+    height: 290px;
+    background: #ffffff;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #b9c1cc;
+    Text {
+        x: 18px;
+        y: 14px;
+        width: 444px;
+        text: "Scan IN";
+        font-size: 15px;
+        font-weight: 700;
+        color: #202634;
+    }
+    if root.error-text != "": Text {
+        x: 18px;
+        y: 44px;
+        width: 444px;
+        height: 48px;
+        text: root.error-text;
+        font-size: 12px;
+        color: #b3261e;
+        wrap: word-wrap;
+        overflow: elide;
+    }
+    Text {
+        x: 18px;
+        y: root.error-text == "" ? 48px : 96px;
+        text: "Scanner";
+        font-size: 12px;
+        font-weight: 600;
+        color: #243044;
+    }
+    ComboBox {
+        x: 18px;
+        y: root.error-text == "" ? 68px : 116px;
+        width: 444px;
+        enabled: root.devices.length > 0;
+        model: root.devices;
+        current-index <=> root.device-index;
+    }
+    Text {
+        x: 18px;
+        y: root.error-text == "" ? 118px : 166px;
+        text: "Resolution";
+        font-size: 12px;
+        font-weight: 600;
+        color: #243044;
+    }
+    ComboBox {
+        x: 18px;
+        y: root.error-text == "" ? 138px : 186px;
+        width: 220px;
+        enabled: root.devices.length > 0;
+        model: ["100 dpi", "200 dpi", "300 dpi"];
+        current-index <=> root.dpi-index;
+    }
+    CheckBox {
+        x: 260px;
+        y: root.error-text == "" ? 140px : 188px;
+        text: "Color";
+        enabled: root.devices.length > 0;
+        checked <=> root.color-mode;
+    }
+    SmallButton {
+        x: 18px;
+        y: root.height - 44px;
+        label: "Cancel";
+        width: 96px;
+        clicked => { root.cancelled(); }
+    }
+    SmallButton {
+        x: root.width - 114px;
+        y: root.height - 44px;
+        label: "Scan";
+        accent: true;
+        width: 96px;
+        enabled: root.devices.length > 0;
+        clicked => { root.scan(); }
+    }
+}
+
+component PasswordDialog inherits Rectangle {
+    in property <string> title;
+    in-out property <string> text;
+    in property <string> error-text: "";
+    callback ok();
+    callback cancelled();
+    width: 380px;
+    height: 210px;
+    background: #ffffff;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #b9c1cc;
+    Text {
+        x: 18px;
+        y: 14px;
+        width: 344px;
+        text: root.title;
+        font-size: 14px;
+        font-weight: 700;
+        color: #202634;
+    }
+    Text {
+        x: 18px;
+        y: 40px;
+        width: 344px;
+        text: "This file needs a password to open it.";
+        font-size: 12px;
+        color: #5a6577;
+    }
+    Rectangle {
+        x: 18px;
+        y: 66px;
+        width: 344px;
+        height: 34px;
+        background: #fbfcfd;
+        border-width: 1px;
+        border-color: #b9c1cc;
+        border-radius: 5px;
+        LineEdit {
+            x: 6px;
+            y: 3px;
+            width: parent.width - 12px;
+            height: 28px;
+            placeholder-text: "Password";
+            input-type: InputType.password;
+            text <=> root.text;
+            accepted => { root.ok(); }
+        }
+    }
+    if root.error-text != "": Text {
+        x: 18px;
+        y: 106px;
+        width: 344px;
+        text: root.error-text;
+        font-size: 12px;
+        color: #b3261e;
+        wrap: word-wrap;
+    }
+    SmallButton {
+        x: 18px;
+        y: root.height - 44px;
+        label: "Cancel";
+        width: 96px;
+        clicked => { root.cancelled(); }
+    }
+    SmallButton {
+        x: root.width - 114px;
+        y: root.height - 44px;
+        label: "Open";
+        accent: true;
+        width: 96px;
+        clicked => { root.ok(); }
+    }
+}
+
+component SignDialog inherits Rectangle {
+    in-out property <string> signer;
+    in-out property <string> reason;
+    in-out property <string> location;
+    in property <string> cert-text: "No certificate selected";
+    in-out property <string> cert-password;
+    in property <string> error-text: "";
+    callback browse-cert();
+    callback ok();
+    callback cancelled();
+    width: 440px;
+    height: 384px;
+    background: #ffffff;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #b9c1cc;
+    Text {
+        x: 18px; y: 14px; width: 404px;
+        text: "Sign Document";
+        font-size: 15px; font-weight: 700; color: #202634;
+    }
+    Text { x: 18px; y: 46px; text: "Signer name"; font-size: 12px; font-weight: 600; color: #243044; }
+    Rectangle {
+        x: 18px; y: 64px; width: 404px; height: 30px;
+        background: #fbfcfd; border-width: 1px; border-color: #b9c1cc; border-radius: 5px;
+        LineEdit { x: 6px; y: 2px; width: parent.width - 12px; height: 26px; text <=> root.signer; }
+    }
+    Text { x: 18px; y: 104px; text: "Reason (optional)"; font-size: 12px; font-weight: 600; color: #243044; }
+    Rectangle {
+        x: 18px; y: 122px; width: 404px; height: 30px;
+        background: #fbfcfd; border-width: 1px; border-color: #b9c1cc; border-radius: 5px;
+        LineEdit { x: 6px; y: 2px; width: parent.width - 12px; height: 26px; text <=> root.reason; }
+    }
+    Text { x: 18px; y: 162px; text: "Location (optional)"; font-size: 12px; font-weight: 600; color: #243044; }
+    Rectangle {
+        x: 18px; y: 180px; width: 404px; height: 30px;
+        background: #fbfcfd; border-width: 1px; border-color: #b9c1cc; border-radius: 5px;
+        LineEdit { x: 6px; y: 2px; width: parent.width - 12px; height: 26px; text <=> root.location; }
+    }
+    Text { x: 18px; y: 220px; text: "Certificate (.pfx)"; font-size: 12px; font-weight: 600; color: #243044; }
+    Text {
+        x: 18px; y: 240px; width: 300px;
+        text: root.cert-text;
+        font-size: 12px; color: #374151;
+        overflow: elide;
+    }
+    SmallButton {
+        x: root.width - 132px; y: 234px;
+        label: "Browse";
+        width: 114px; height: 28px;
+        clicked => { root.browse-cert(); }
+    }
+    Rectangle {
+        x: 18px; y: 272px; width: 404px; height: 30px;
+        background: #fbfcfd; border-width: 1px; border-color: #b9c1cc; border-radius: 5px;
+        LineEdit {
+            x: 6px; y: 2px; width: parent.width - 12px; height: 26px;
+            placeholder-text: "Certificate password";
+            input-type: InputType.password;
+            text <=> root.cert-password;
+        }
+    }
+    if root.error-text != "": Text {
+        x: 18px; y: 306px; width: 404px;
+        text: root.error-text;
+        font-size: 12px; color: #b3261e;
+        wrap: word-wrap;
+    }
+    SmallButton {
+        x: 18px; y: root.height - 44px;
+        label: "Cancel";
+        width: 96px;
+        clicked => { root.cancelled(); }
+    }
+    SmallButton {
+        x: root.width - 114px; y: root.height - 44px;
+        label: "Sign";
+        accent: true;
+        width: 96px;
+        clicked => { root.ok(); }
+    }
+}
+
+component CompressDialog inherits Rectangle {
+    in-out property <int> quality: 60;
+    in-out property <int> maxdim-index: 2;
+    in property <string> input-text: "";
+    in property <string> error-text: "";
+    callback ok();
+    callback cancelled();
+    width: 440px;
+    height: 330px;
+    background: #ffffff;
+    border-radius: 8px;
+    border-width: 1px;
+    border-color: #b9c1cc;
+    Text {
+        x: 18px; y: 14px; width: 404px;
+        text: "Compress PDF";
+        font-size: 15px; font-weight: 700; color: #202634;
+    }
+    Text {
+        x: 18px; y: 40px; width: 404px;
+        text: "Original size: \{root.input-text}";
+        font-size: 12px; color: #5a6577;
+    }
+    Text { x: 18px; y: 68px; text: "Image quality"; font-size: 12px; font-weight: 600; color: #243044; }
+    Slider {
+        x: 18px; y: 88px; width: 300px;
+        minimum: 10; maximum: 95;
+        value: root.quality;
+        changed => { root.quality = self.value; }
+    }
+    Text {
+        x: 330px; y: 90px; width: 60px;
+        text: "\{root.quality}%";
+        font-size: 12px; color: #243044;
+    }
+    Text { x: 18px; y: 126px; text: "Maximum image dimension"; font-size: 12px; font-weight: 600; color: #243044; }
+    ComboBox {
+        x: 18px; y: 146px; width: 260px;
+        model: ["Original size", "800 px", "1200 px", "1600 px", "2400 px"];
+        current-index <=> root.maxdim-index;
+    }
+    Text {
+        x: 18px; y: 186px; width: 404px; height: 44px;
+        text: "The compressed copy is saved as a new file. Images are recompressed and unused objects are removed. Signed documents lose signature validity.";
+        font-size: 11px; color: #5a6577;
+        wrap: word-wrap;
+    }
+    if root.error-text != "": Text {
+        x: 18px; y: 236px; width: 404px;
+        text: root.error-text;
+        font-size: 12px; color: #b3261e;
+        wrap: word-wrap;
+    }
+    SmallButton {
+        x: 18px; y: root.height - 44px;
+        label: "Cancel";
+        width: 96px;
+        clicked => { root.cancelled(); }
+    }
+    SmallButton {
+        x: root.width - 114px; y: root.height - 44px;
+        label: "Compress";
+        accent: true;
+        width: 110px;
+        clicked => { root.ok(); }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: "RzPdfEditor";
+    icon: @image-url("../assets/app-icon.png");
+    preferred-width: 1440px;
+    preferred-height: 900px;
+    min-width: 960px;
+    min-height: 560px;
+
+    in-out property <bool> has-document: false;
+    in-out property <string> doc-title: "RzPdfEditor";
+    in-out property <string> status-badge: "";
+    in-out property <string> page-label: "";
+    in-out property <int> zoom-percent: 100;
+    in-out property <float> zoom-value: 1.0;
+    in-out property <image> page-image;
+    in-out property <length> page-width: 0px;
+    in-out property <length> page-height: 0px;
+    in-out property <[ThumbItem]> thumbnails;
+    in-out property <[string]> recent-files;
+    in-out property <string> error-message: "";
+    in-out property <string> ribbon-tab: "home";
+    in-out property <bool> show-recent: false;
+    in-out property <bool> edit-locked: false;
+
+    in-out property <length> last-x: 0px;
+    in-out property <length> last-y: 0px;
+    in-out property <length> canvas-width: 0px;
+    in-out property <length> canvas-height: 0px;
+    in-out property <int> current-page: 1;
+    in-out property <int> page-count: 0;
+    in-out property <string> confirm-message: "";
+    in-out property <bool> is-dragging: false;
+    in-out property <int> drag-from: 0;
+    in-out property <int> drag-target: 0;
+    in-out property <length> drag-dy: 0px;
+    in-out property <length> drag-last-y: 0px;
+    in-out property <string> active-tool: "select";
+    in-out property <bool> canvas-pressed: false;
+    in-out property <bool> show-text-dialog: false;
+    in-out property <string> text-dialog-title: "";
+    in-out property <string> text-input: "";
+    in-out property <bool> suppress-pan: false;
+    in-out property <bool> has-selection: false;
+    in-out property <bool> sel-is-freetext: false;
+    in-out property <int> sel-opacity: 100;
+    in-out property <bool> show-scan-dialog: false;
+    in-out property <[string]> scan-devices;
+    in-out property <int> scan-device-index: 0;
+    in-out property <int> scan-dpi-index: 1;
+    in-out property <bool> scan-color: true;
+    in-out property <string> scan-error: "";
+    in-out property <bool> show-password-dialog: false;
+    in-out property <string> password-input: "";
+    in-out property <string> password-error: "";
+    in-out property <bool> can-remove-security: false;
+    in-out property <bool> show-sign-dialog: false;
+    in-out property <string> sign-signer: "";
+    in-out property <string> sign-reason: "";
+    in-out property <string> sign-location: "";
+    in-out property <string> sign-cert-text: "No certificate selected";
+    in-out property <string> sign-cert-password: "";
+    in-out property <string> sign-error: "";
+    in-out property <string> sign-button-label: "Sign";
+    in-out property <bool> show-compress-dialog: false;
+    in-out property <int> opt-quality: 60;
+    in-out property <int> opt-maxdim-index: 2;
+    in-out property <string> opt-input-text: "";
+    in-out property <string> compress-error: "";
+
+    callback open-file();
+    callback open-recent(string);
+    callback save-file();
+    callback save-file-as();
+    callback scan-in();
+    callback page-changed(int);
+    callback zoom-changed(float);
+    callback fit-page(length, length);
+    callback fit-width(length, length);
+    callback tool-changed(string);
+    callback prev-page();
+    callback next-page();
+    callback dismiss-error();
+    callback insert-pages-from-file();
+    callback insert-image-file();
+    callback delete-page();
+    callback rotate-page();
+    callback extract-pages();
+    callback thumb-reorder(int, length);
+    callback confirm-ok();
+    callback confirm-cancelled();
+    callback canvas-pointer(int, float, float);
+    callback text-dialog-ok();
+    callback text-dialog-cancelled();
+    callback annot-set-color(float, float, float);
+    callback annot-set-opacity(float);
+    callback annot-cycle-font();
+    callback annot-font-size(float);
+    callback annot-edit-text();
+    callback annot-delete-selected();
+    callback undo-requested();
+    callback scan-confirm();
+    callback scan-cancelled();
+    callback password-ok();
+    callback password-cancelled();
+    callback remove-security();
+    callback sign-start();
+    callback sign-browse-cert();
+    callback sign-dialog-ok();
+    callback sign-dialog-cancelled();
+    callback close-document();
+    callback compress-start();
+    callback compress-ok();
+    callback compress-cancelled();
+
+    FocusScope {
+        width: root.width;
+        height: root.height;
+        key-pressed(event) => {
+            if (event.modifiers.control && event.text == "w") {
+                root.close-document();
+                return accept;
+            }
+            if (event.modifiers.control && event.text == "o") {
+                root.open-file();
+                return accept;
+            }
+            if (event.modifiers.control && event.text == "s") {
+                if (event.modifiers.shift) { root.save-file-as(); } else { root.save-file(); }
+                return accept;
+            }
+            if (event.modifiers.control && (event.text == "+" || event.text == "=")) {
+                root.zoom-changed(root.zoom-value * 1.1);
+                return accept;
+            }
+            if (event.modifiers.control && event.text == "-") {
+                root.zoom-changed(root.zoom-value / 1.1);
+                return accept;
+            }
+            if (event.modifiers.control && event.text == "0") {
+                root.zoom-changed(1.0);
+                return accept;
+            }
+            if (event.modifiers.control && event.text == "z") {
+                root.undo-requested();
+                return accept;
+            }
+            if (event.text == Key.Delete) {
+                root.annot-delete-selected();
+                return accept;
+            }
+            if (event.text == Key.Escape && root.active-tool == "signplace") {
+                root.active-tool = "select";
+                root.tool-changed("select");
+                return accept;
+            }
+            if (event.text == Key.PageDown) {
+                root.next-page();
+                return accept;
+            }
+            if (event.text == Key.PageUp) {
+                root.prev-page();
+                return accept;
+            }
+            return reject;
+        }
+
+        VerticalLayout {
+            spacing: 0px;
+
+            // ---- Custom title bar ----
+            Rectangle {
+                height: 38px;
+                background: #202634;
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    spacing: 12px;
+                    Text {
+                        text: root.doc-title;
+                        color: #ffffff;
+                        font-size: 13px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+                    if root.status-badge != "": Text {
+                        text: root.status-badge;
+                        color: #ffb25e;
+                        font-size: 12px;
+                        font-weight: 700;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+
+            // ---- Ribbon ----
+            Rectangle {
+                height: 96px;
+                background: #f3f3f3;
+                border-width: 1px;
+                border-color: #d5dae1;
+                VerticalLayout {
+                    spacing: 0px;
+                    Rectangle {
+                        height: 26px;
+                        background: #e8eaee;
+                        HorizontalLayout {
+                            padding-left: 10px;
+                            spacing: 4px;
+                            TabButton { label: "Home"; active: root.ribbon-tab == "home"; clicked => { root.ribbon-tab = "home"; } }
+                            TabButton { label: "Edit"; active: root.ribbon-tab == "edit"; clicked => { root.ribbon-tab = "edit"; } }
+                            TabButton { label: "Protect"; active: root.ribbon-tab == "protect"; clicked => { root.ribbon-tab = "protect"; } }
+                        }
+                    }
+                    if root.ribbon-tab == "home": HorizontalLayout {
+                        padding: 6px;
+                        spacing: 18px;
+                        RibbonGroup {
+                            title: "File";
+                            RibbonButton { label: "Open"; icon: @image-url("../assets/icons/open.svg"); clicked => { root.open-file(); } }
+                            RibbonButton { label: "Save"; icon: @image-url("../assets/icons/save.svg"); enabled: root.has-document; clicked => { root.save-file(); } }
+                            RibbonButton { label: "Save As"; icon: @image-url("../assets/icons/save-as.svg"); enabled: root.has-document; clicked => { root.save-file-as(); } }
+                            RibbonButton { label: "Recent"; icon: @image-url("../assets/icons/recent.svg"); clicked => { root.show-recent = !root.show-recent; } }
+                        }
+                        RibbonGroup {
+                            title: "Scan";
+                            RibbonButton { label: "Scan IN"; icon: @image-url("../assets/icons/scan.svg"); clicked => { root.scan-in(); } }
+                        }
+                        if root.has-document: RibbonGroup {
+                            title: "Pages";
+                            RibbonButton { label: "Insert"; icon: @image-url("../assets/icons/insert.svg"); enabled: !root.edit-locked; clicked => { root.insert-pages-from-file(); } }
+                            RibbonButton { label: "Delete"; icon: @image-url("../assets/icons/delete.svg"); enabled: !root.edit-locked; clicked => { root.delete-page(); } }
+                            RibbonButton { label: "Rotate"; icon: @image-url("../assets/icons/rotate.svg"); enabled: !root.edit-locked; clicked => { root.rotate-page(); } }
+                            RibbonButton { label: "Extract"; icon: @image-url("../assets/icons/extract.svg"); enabled: true; clicked => { root.extract-pages(); } }
+                        }
+                        if root.has-document: RibbonGroup {
+                            title: "Optimize";
+                            RibbonButton { label: "Compress"; icon: @image-url("../assets/icons/compress.svg"); enabled: true; clicked => { root.compress-start(); } }
+                        }
+                    }
+                    if root.ribbon-tab == "edit": HorizontalLayout {
+                        padding: 6px;
+                        spacing: 18px;
+                        RibbonGroup {
+                            title: "Annotate";
+                            RibbonButton { label: "Select"; icon: @image-url("../assets/icons/select.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "select"; root.tool-changed("select"); } }
+                            RibbonButton { label: "Highlight"; icon: @image-url("../assets/icons/highlight.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "highlight"; root.tool-changed("highlight"); } }
+                            RibbonButton { label: "Underline"; icon: @image-url("../assets/icons/underline.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "underline"; root.tool-changed("underline"); } }
+                            RibbonButton { label: "Strikeout"; icon: @image-url("../assets/icons/strikeout.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "strikeout"; root.tool-changed("strikeout"); } }
+                            RibbonButton { label: "Squiggly"; icon: @image-url("../assets/icons/squiggly.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "squiggly"; root.tool-changed("squiggly"); } }
+                            RibbonButton { label: "Note"; icon: @image-url("../assets/icons/note.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "note"; root.tool-changed("note"); } }
+                            RibbonButton { label: "Text Box"; icon: @image-url("../assets/icons/textbox.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "textbox"; root.tool-changed("textbox"); } }
+                            RibbonButton { label: "Draw"; icon: @image-url("../assets/icons/draw.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "ink"; root.tool-changed("ink"); } }
+                            RibbonButton { label: "Rectangle"; icon: @image-url("../assets/icons/rectangle.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "square"; root.tool-changed("square"); } }
+                            RibbonButton { label: "Line"; icon: @image-url("../assets/icons/line.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "line"; root.tool-changed("line"); } }
+                            RibbonButton { label: "Insert Image"; icon: @image-url("../assets/icons/image.svg"); enabled: root.has-document && !root.edit-locked; clicked => { root.active-tool = "stamp"; root.tool-changed("stamp"); } }
+                        }
+                        if root.has-selection: RibbonGroup {
+                            title: "Selection";
+                            ColorSwatch { label: "Yellow"; swatch: #ffff00; clicked => { root.annot-set-color(1, 1, 0); } }
+                            ColorSwatch { label: "Pink"; swatch: #ff99cc; clicked => { root.annot-set-color(1, 0.6, 0.8); } }
+                            ColorSwatch { label: "Green"; swatch: #66ff66; clicked => { root.annot-set-color(0.4, 1, 0.4); } }
+                            ColorSwatch { label: "Blue"; swatch: #66b3ff; clicked => { root.annot-set-color(0.4, 0.7, 1); } }
+                            ColorSwatch { label: "Red"; swatch: #ff0000; clicked => { root.annot-set-color(1, 0, 0); } }
+                            ColorSwatch { label: "Black"; swatch: #000000; clicked => { root.annot-set-color(0, 0, 0); } }
+                            VerticalLayout {
+                                spacing: 2px;
+                                Slider {
+                                    width: 110px;
+                                    minimum: 10;
+                                    maximum: 100;
+                                    value: root.sel-opacity;
+                                    changed => { root.annot-set-opacity(self.value / 100); }
+                                }
+                                Text { text: "Opacity"; font-size: 10px; color: #243044; horizontal-alignment: center; }
+                            }
+                            if root.sel-is-freetext: RibbonButton { label: "Font"; icon: @image-url("../assets/icons/font.svg"); clicked => { root.annot-cycle-font(); } }
+                            if root.sel-is-freetext: RibbonButton { label: "Smaller"; icon: @image-url("../assets/icons/minus.svg"); clicked => { root.annot-font-size(-2); } }
+                            if root.sel-is-freetext: RibbonButton { label: "Bigger"; icon: @image-url("../assets/icons/plus.svg"); clicked => { root.annot-font-size(2); } }
+                            RibbonButton { label: "Edit Text"; icon: @image-url("../assets/icons/edit-text.svg"); clicked => { root.annot-edit-text(); } }
+                            RibbonButton { label: "Delete"; icon: @image-url("../assets/icons/delete.svg"); clicked => { root.annot-delete-selected(); } }
+                        }
+                    }
+                    if root.ribbon-tab == "protect": HorizontalLayout {
+                        padding: 6px;
+                        spacing: 18px;
+                        RibbonGroup {
+                            title: "Sign && Security";
+                            RibbonButton { label: root.sign-button-label; icon: @image-url("../assets/icons/sign.svg"); enabled: root.has-document; clicked => { root.sign-start(); } }
+                            RibbonButton { label: "Remove Security"; icon: @image-url("../assets/icons/unlock.svg"); enabled: root.can-remove-security; clicked => { root.remove-security(); } }
+                        }
+                    }
+                }
+            }
+
+            // ---- Body ----
+            if !root.has-document: StartScreen {
+                recent-files: root.recent-files;
+                open-file => { root.open-file(); }
+                scan-in => { root.scan-in(); }
+                open-recent(f) => { root.open-recent(f); }
+            }
+
+            if root.has-document: HorizontalLayout {
+                spacing: 0px;
+                // Sidebar thumbnails
+                Rectangle {
+                    width: 140px;
+                    background: #e7e9ed;
+                    border-width: 1px;
+                    border-color: #d0d5dd;
+                    ScrollView {
+                        VerticalLayout {
+                            padding: 10px;
+                            spacing: 12px;
+                            for t in root.thumbnails: VerticalLayout {
+                                spacing: 4px;
+                                Rectangle {
+                                    height: 168px;
+                                    border-radius: 4px;
+                                    border-width: t.selected ? 2px : 1px;
+                                    border-color: t.selected ? #f6871f : (root.is-dragging && t.no == root.drag-target ? #2f6fed : #c3cad4);
+                                    background: #ffffff;
+                                    Image {
+                                        source: t.img;
+                                        width: parent.width - 8px;
+                                        height: parent.height - 8px;
+                                        x: 4px;
+                                        y: 4px;
+                                    }
+                                    TouchArea {
+                                        pointer-event(event) => {
+                                            if (event.kind == PointerEventKind.down) {
+                                                root.drag-from = t.no;
+                                                root.drag-target = t.no;
+                                                root.drag-dy = 0px;
+                                                root.is-dragging = true;
+                                                root.drag-last-y = self.mouse-y;
+                                            }
+                                            if (event.kind == PointerEventKind.move && root.is-dragging) {
+                                                root.drag-dy += self.mouse-y - root.drag-last-y;
+                                                root.drag-last-y = self.mouse-y;
+                                                root.drag-target = clamp(root.drag-from + round(root.drag-dy / 204px), 1, root.page-count);
+                                            }
+                                            if (event.kind == PointerEventKind.up) {
+                                                if (root.is-dragging) {
+                                                    if (root.drag-dy > 24px || root.drag-dy < -24px) {
+                                                        root.thumb-reorder(root.drag-from, root.drag-dy);
+                                                    } else {
+                                                        root.page-changed(t.no);
+                                                    }
+                                                }
+                                                root.is-dragging = false;
+                                                root.drag-dy = 0px;
+                                            }
+                                        }
+                                    }
+                                }
+                                Text {
+                                    text: "\{t.no}";
+                                    font-size: 11px;
+                                    color: #243044;
+                                    horizontal-alignment: center;
+                                }
+                            }
+                        }
+                    }
+                }
+                // Canvas
+                canvas-rect := Rectangle {
+                    background: #525252;
+                    changed width => { root.canvas-width = self.width; }
+                    changed height => { root.canvas-height = self.height; }
+                    scroller := ScrollView {
+                        VerticalLayout {
+                            alignment: center;
+                            HorizontalLayout {
+                                alignment: center;
+                                Rectangle {
+                                    width: root.page-width;
+                                    height: root.page-height;
+                                    background: #ffffff;
+                                    border-width: 1px;
+                                    border-color: #2e2e2e;
+                                    Image {
+                                        source: root.page-image;
+                                        width: root.page-width;
+                                        height: root.page-height;
+                                    }
+                                    TouchArea {
+                                        pointer-event(event) => {
+                                            if (event.kind == PointerEventKind.down) {
+                                                root.canvas-pointer(0, self.mouse-x / 1px, self.mouse-y / 1px);
+                                                root.canvas-pressed = true;
+                                                root.last-x = self.mouse-x;
+                                                root.last-y = self.mouse-y;
+                                            }
+                                            if (event.kind == PointerEventKind.move) {
+                                                root.canvas-pointer(1, self.mouse-x / 1px, self.mouse-y / 1px);
+                                                if (root.canvas-pressed && !root.suppress-pan && (root.active-tool == "select" || root.active-tool == "pan")) {
+                                                    scroller.content-x -= (self.mouse-x - root.last-x);
+                                                    scroller.content-y -= (self.mouse-y - root.last-y);
+                                                    root.last-x = self.mouse-x;
+                                                    root.last-y = self.mouse-y;
+                                                }
+                                            }
+                                            if (event.kind == PointerEventKind.up) {
+                                                root.canvas-pointer(2, self.mouse-x / 1px, self.mouse-y / 1px);
+                                                root.canvas-pressed = false;
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- Status bar ----
+            Rectangle {
+                height: 30px;
+                background: #e8e9eb;
+                border-width: 1px;
+                border-color: #d0d5dd;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 10px;
+                    Text {
+                        text: root.page-label;
+                        font-size: 12px;
+                        color: #243044;
+                        vertical-alignment: center;
+                    }
+                    SmallButton { label: "Prev"; width: 54px; enabled: root.has-document; clicked => { root.prev-page(); } }
+                    SmallButton { label: "Next"; width: 54px; enabled: root.has-document; clicked => { root.next-page(); } }
+                    Rectangle { horizontal-stretch: 1; background: transparent; }
+                    Text { text: "Zoom"; font-size: 12px; color: #5a6577; vertical-alignment: center; }
+                    Slider {
+                        width: 180px;
+                        minimum: 25;
+                        maximum: 400;
+                        value: root.zoom-value * 100;
+                        changed => { root.zoom-changed(self.value / 100); }
+                    }
+                    Text {
+                        text: "\{root.zoom-percent}%";
+                        font-size: 12px;
+                        color: #243044;
+                        vertical-alignment: center;
+                        width: 46px;
+                    }
+                    SmallButton { label: "Fit Page"; width: 78px; enabled: root.has-document; clicked => { root.fit-page(root.canvas-width, root.canvas-height); } }
+                    SmallButton { label: "Fit Width"; width: 84px; enabled: root.has-document; clicked => { root.fit-width(root.canvas-width, root.canvas-height); } }
+                }
+            }
+        }
+
+        // ---- Recent files popup ----
+        popup := PopupWindow {
+            x: 150px;
+            y: 128px;
+            width: 480px;
+            height: 320px;
+            if root.show-recent: RecentPopup {
+                width: 480px;
+                height: 320px;
+                recent-files: root.recent-files;
+                open-recent(f) => {
+                    root.show-recent = false;
+                    root.open-recent(f);
+                }
+                close => { root.show-recent = false; }
+            }
+        }
+
+        // ---- Error dialog ----
+        if root.error-message != "": Rectangle {
+            width: root.width;
+            height: root.height;
+            background: #00000055;
+            ErrorDialog {
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
+                message: root.error-message;
+                dismiss => {
+                    root.error-message = "";
+                    root.dismiss-error();
+                }
+            }
+        }
+
+        // ---- Confirm dialog ----
+        if root.confirm-message != "": Rectangle {
+            width: root.width;
+            height: root.height;
+            background: #00000055;
+            ConfirmDialog {
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
+                message: root.confirm-message;
+                ok => {
+                    root.confirm-message = "";
+                    root.confirm-ok();
+                }
+                cancelled => {
+                    root.confirm-message = "";
+                    root.confirm-cancelled();
+                }
+            }
+        }
+
+        // ---- Text dialog (note / text box) ----
+        if root.show-text-dialog: Rectangle {
+            width: root.width;
+            height: root.height;
+            background: #00000055;
+            TextDialog {
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
+                title: root.text-dialog-title;
+                text <=> root.text-input;
+                ok => {
+                    root.show-text-dialog = false;
+                    root.text-dialog-ok();
+                }
+                cancelled => {
+                    root.show-text-dialog = false;
+                    root.text-dialog-cancelled();
+                }
+            }
+        }
+
+        // ---- Scan dialog ----
+        if root.show-scan-dialog: Rectangle {
+            width: root.width;
+            height: root.height;
+            background: #00000055;
+            ScanDialog {
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
+                devices: root.scan-devices;
+                device-index <=> root.scan-device-index;
+                dpi-index <=> root.scan-dpi-index;
+                color-mode <=> root.scan-color;
+                error-text: root.scan-error;
+                scan => {
+                    root.show-scan-dialog = false;
+                    root.scan-confirm();
+                }
+                cancelled => {
+                    root.show-scan-dialog = false;
+                    root.scan-cancelled();
+                }
+            }
+        }
+
+        // ---- Password dialog ----
+        if root.show-password-dialog: Rectangle {
+            width: root.width;
+            height: root.height;
+            background: #00000055;
+            PasswordDialog {
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
+                title: "Password Required";
+                text <=> root.password-input;
+                error-text: root.password-error;
+                ok => { root.password-ok(); }
+                cancelled => {
+                    root.show-password-dialog = false;
+                    root.password-cancelled();
+                }
+            }
+        }
+
+        // ---- Sign dialog ----
+        if root.show-sign-dialog: Rectangle {
+            width: root.width;
+            height: root.height;
+            background: #00000055;
+            SignDialog {
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
+                signer <=> root.sign-signer;
+                reason <=> root.sign-reason;
+                location <=> root.sign-location;
+                cert-text: root.sign-cert-text;
+                cert-password <=> root.sign-cert-password;
+                error-text: root.sign-error;
+                browse-cert => { root.sign-browse-cert(); }
+                ok => { root.sign-dialog-ok(); }
+                cancelled => {
+                    root.show-sign-dialog = false;
+                    root.sign-dialog-cancelled();
+                }
+            }
+        }
+
+        // ---- Compress dialog ----
+        if root.show-compress-dialog: Rectangle {
+            width: root.width;
+            height: root.height;
+            background: #00000055;
+            CompressDialog {
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
+                quality <=> root.opt-quality;
+                maxdim-index <=> root.opt-maxdim-index;
+                input-text: root.opt-input-text;
+                error-text: root.compress-error;
+                ok => { root.compress-ok(); }
+                cancelled => {
+                    root.show-compress-dialog = false;
+                    root.compress-cancelled();
+                }
+            }
+        }
+
+    }
+}

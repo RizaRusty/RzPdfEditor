@@ -1,0 +1,4 @@
+﻿slint 1.19.1
+License: GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0
+Repository: https://github.com/slint-ui/slint
+SPDX license expression as declared in the crate metadata (no LICENSE file shipped in the crate package).
