@@ -6,6 +6,7 @@ Set-Location $Root
 # Short target path: deeply nested deps + long workspace paths can overflow
 # rustc's command line on Windows after a clean build.
 if (-not $env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = "C:\tmp\rzp-target" }
+if (-not $env:RUST_MIN_STACK) { $env:RUST_MIN_STACK = "67108864" }
 $TargetDir = $env:CARGO_TARGET_DIR
 
 Write-Host "== cargo build --release =="

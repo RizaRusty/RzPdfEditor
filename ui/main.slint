@@ -109,6 +109,7 @@ component StartScreen inherits Rectangle {
     callback open-file();
     callback scan-in();
     callback open-recent(string);
+    callback clear-recent();
     background: #eceef1;
     // Absolutely positioned: a layout inside a non-layout element is not
     // stretched by the parent, so center using the component's own size.
@@ -173,12 +174,20 @@ component StartScreen inherits Rectangle {
         }
         recent-touch := TouchArea { clicked => { root.open-recent(f); } }
     }
+    if root.recent-files.length > 0: SmallButton {
+        x: (root.width - 170px) / 2;
+        y: root.height / 2 + 44px + root.recent-files.length * 34px;
+        label: "Clear recent files";
+        width: 170px;
+        clicked => { root.clear-recent(); }
+    }
 }
 
 component RecentPopup inherits Rectangle {
     in property <[string]> recent-files;
     callback open-recent(string);
     callback close();
+    callback clear-recent();
     background: #ffffff;
     border-width: 1px;
     border-color: #b9c1cc;
@@ -191,6 +200,14 @@ component RecentPopup inherits Rectangle {
         font-size: 13px;
         font-weight: 700;
         color: #202634;
+    }
+    SmallButton {
+        x: root.width - 148px;
+        y: 8px;
+        label: "Clear";
+        width: 64px;
+        enabled: root.recent-files.length > 0;
+        clicked => { root.clear-recent(); }
     }
     SmallButton {
         x: root.width - 76px;
@@ -818,6 +835,7 @@ export component MainWindow inherits Window {
     callback sign-dialog-ok();
     callback sign-dialog-cancelled();
     callback close-document();
+    callback clear-recent();
     callback compress-start();
     callback compress-ok();
     callback compress-cancelled();
@@ -1010,6 +1028,7 @@ export component MainWindow inherits Window {
                 open-file => { root.open-file(); }
                 scan-in => { root.scan-in(); }
                 open-recent(f) => { root.open-recent(f); }
+                clear-recent => { root.clear-recent(); }
             }
 
             if root.has-document: HorizontalLayout {
@@ -1183,6 +1202,7 @@ export component MainWindow inherits Window {
                     root.open-recent(f);
                 }
                 close => { root.show-recent = false; }
+                clear-recent => { root.clear-recent(); }
             }
         }
 

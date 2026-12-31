@@ -14,6 +14,22 @@ pub fn recents_push(list: &mut Vec<PathBuf>, path: &Path) {
     list.truncate(MAX_RECENT);
 }
 
+pub fn recents_clear(list: &mut Vec<PathBuf>) {
+    list.clear();
+}
+
+/// Clear all recent files (persisted as an empty list).
+pub fn clear() {
+    let mut list = load();
+    recents_clear(&mut list);
+    if let Some(file) = recent_file() {
+        if let Some(parent) = file.parent() {
+            let _ = std::fs::create_dir_all(parent);
+        }
+        let _ = std::fs::write(&file, "[]");
+    }
+}
+
 /// Load recent files (most-recent-first). Missing/corrupt file → empty list.
 pub fn load() -> Vec<PathBuf> {
     let Some(file) = recent_file() else {
@@ -49,6 +65,13 @@ mod tests {
     use std::path::{Path, PathBuf};
 
     use super::recents_push;
+
+    #[test]
+    fn recent_clear_empties_list() {
+        let mut list = vec![PathBuf::from("/tmp/a.pdf"), PathBuf::from("/tmp/b.pdf")];
+        super::recents_clear(&mut list);
+        assert!(list.is_empty());
+    }
 
     #[test]
     fn recent_push_dedupes_and_caps() {

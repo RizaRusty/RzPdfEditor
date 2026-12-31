@@ -1773,6 +1773,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
+    {
+        let weak = window.as_weak();
+        let st = state.clone();
+        window.on_clear_recent(move || {
+            let Some(win) = weak.upgrade() else { return };
+            recent::clear();
+            let mut s = st.borrow_mut();
+            sync(&win, &mut s);
+        });
+    }
+
     window.run()?;
     Ok(())
 }
