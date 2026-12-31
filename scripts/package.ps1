@@ -3,6 +3,11 @@ $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
 Set-Location $Root
 
+# Short target path: deeply nested deps + long workspace paths can overflow
+# rustc's command line on Windows after a clean build.
+if (-not $env:CARGO_TARGET_DIR) { $env:CARGO_TARGET_DIR = "C:\tmp\rzp-target" }
+$TargetDir = $env:CARGO_TARGET_DIR
+
 Write-Host "== cargo build --release =="
 cargo build --release
 if ($LASTEXITCODE -ne 0) { throw "cargo build --release failed" }
@@ -17,7 +22,7 @@ $Dist = Join-Path $Root "dist\RzPdfEditor"
 if (Test-Path $Dist) { Remove-Item $Dist -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $Dist | Out-Null
 
-Copy-Item "target\release\RzPdfEditor.exe" $Dist
+Copy-Item (Join-Path $TargetDir "release\RzPdfEditor.exe") $Dist
 Copy-Item $Dll (Join-Path $Dist "pdfium.dll")
 
 # ---- LICENSES/ : license files for direct deps + full third-party list ----

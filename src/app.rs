@@ -37,6 +37,30 @@ pub fn first_openable_dropped_file(paths: &[std::path::PathBuf]) -> Option<std::
     paths.iter().find(|p| is_openable_file(p)).cloned()
 }
 
+/// Whether a drag transfer advertises file paths. Used for the hover
+/// (can-drop) decision, where materializing the path list can fail on
+/// some platforms — checking the advertised format only is reliable.
+pub fn transfer_has_files(data: &slint::DataTransfer) -> bool {
+    data.has_file_paths()
+}
+
+/// Materialize dropped file paths; falls back to plain-text lines for
+/// platforms/sources that only provide the path list as text.
+pub fn transfer_file_paths(data: &slint::DataTransfer) -> Vec<std::path::PathBuf> {
+    if let Ok(paths) = data.file_paths() {
+        return paths.map(|p| p.to_path_buf()).collect();
+    }
+    if let Ok(text) = data.plain_text() {
+        return text
+            .lines()
+            .map(|l| l.trim().trim_matches('"'))
+            .filter(|l| !l.is_empty())
+            .map(std::path::PathBuf::from)
+            .collect();
+    }
+    Vec::new()
+}
+
 /// Decode an image file (png/jpeg/...) to JPEG bytes + dimensions at 96 dpi.
 pub fn decode_image_file(path: &Path) -> Result<ImageData, UserError> {
     let img = image::open(path).map_err(|e| UserError::open(format!("{} ({e})", path.display())))?;
@@ -994,6 +1018,24 @@ mod tests {
             None
         );
         assert_eq!(first_openable_dropped_file(&[]), None);
+    }
+
+    #[test]
+    fn transfer_accepts_advertised_file_paths() {
+        let mut data = slint::DataTransfer::default();
+        data.set_file_paths(["C:\\docs\\a.pdf"]);
+        assert!(transfer_has_files(&data));
+        let empty = slint::DataTransfer::default();
+        assert!(!transfer_has_files(&empty));
+    }
+
+    #[test]
+    fn transfer_file_paths_roundtrip() {
+        let mut data = slint::DataTransfer::default();
+        data.set_file_paths(["C:\\docs\\a.pdf", "C:\\docs\\b.png"]);
+        let paths = transfer_file_paths(&data);
+        assert_eq!(paths.len(), 2);
+        assert_eq!(paths[0].extension().unwrap(), "pdf");
     }
 
     #[test]

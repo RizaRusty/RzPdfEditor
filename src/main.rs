@@ -422,10 +422,11 @@ unsafe extern "system" fn drop_subclass_proc(
 
 #[cfg(windows)]
 fn find_rzp_window() -> Option<windows::Win32::Foundation::HWND> {
+    let title: Vec<u16> = "RzPdfEditor".encode_utf16().chain([0]).collect();
     let hwnd = unsafe {
         windows::Win32::UI::WindowsAndMessaging::FindWindowW(
             windows::core::PCWSTR::null(),
-            windows::core::w!("RzPdfEditor"),
+            windows::core::PCWSTR(title.as_ptr()),
         )
     }
     .ok()?;
@@ -1746,6 +1747,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         window.on_compress_cancelled(|| {});
     }
 
+    {
+        let drop_api = window.global::<DropApi>();
+        drop_api.on_can_drop(|data| RzPdfEditor::app::transfer_has_files(&data));
+        let weak = window.as_weak();
+        let st = state.clone();
+        drop_api.on_dropped_files(move |data| {
+            let Some(win) = weak.upgrade() else { return };
+            let paths = RzPdfEditor::app::transfer_file_paths(&data);
+            let mut s = st.borrow_mut();
+            handle_dropped_files(&win, &mut s, paths);
+        });
+    }
     install_file_drop(&window, &state);
 
     // Open a file passed on the command line (e.g. double-click association).
