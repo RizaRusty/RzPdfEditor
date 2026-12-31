@@ -20,6 +20,7 @@ windows = { version = "0.58", features = [
     "Win32_UI_HiDpi",
     "Win32_UI_WindowsAndMessaging",
     "Win32_System_Memory",
+    "Win32_System_Registry",
 ] }
 p12-keystore = "0.4"
 sha2 = { version = "0.10", features = ["oid"] }

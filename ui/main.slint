@@ -836,6 +836,7 @@ export component MainWindow inherits Window {
     callback sign-dialog-cancelled();
     callback close-document();
     callback clear-recent();
+    callback set-default-pdf();
     callback compress-start();
     callback compress-ok();
     callback compress-cancelled();
@@ -961,6 +962,10 @@ export component MainWindow inherits Window {
                             RibbonButton { label: "Delete"; icon: @image-url("../assets/icons/delete.svg"); enabled: !root.edit-locked; clicked => { root.delete-page(); } }
                             RibbonButton { label: "Rotate"; icon: @image-url("../assets/icons/rotate.svg"); enabled: !root.edit-locked; clicked => { root.rotate-page(); } }
                             RibbonButton { label: "Extract"; icon: @image-url("../assets/icons/extract.svg"); enabled: true; clicked => { root.extract-pages(); } }
+                        }
+                        RibbonGroup {
+                            title: "Defaults";
+                            RibbonButton { label: "Set Default"; icon: @image-url("../assets/icons/default-app.svg"); clicked => { root.set-default-pdf(); } }
                         }
                         if root.has-document: RibbonGroup {
                             title: "Optimize";

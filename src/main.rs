@@ -1784,6 +1784,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         });
     }
 
+    {
+        let weak = window.as_weak();
+        window.on_set_default_pdf(move || {
+            let Some(win) = weak.upgrade() else { return };
+            let exe = match std::env::current_exe() {
+                Ok(p) => p,
+                Err(e) => {
+                    win.set_error_message(
+                        format!("Could not locate RzPdfEditor.exe ({e}).").into(),
+                    );
+                    return;
+                }
+            };
+            match RzPdfEditor::default_app::set_as_default_pdf_handler(&exe) {
+                Ok(()) => {
+                    win.set_error_message(
+                        "RzPdfEditor is registered for PDF files. In the Windows dialog, choose RzPdfEditor to make it the default PDF app."
+                            .into(),
+                    );
+                }
+                Err(e) => show_error(&win, &e),
+            }
+        });
+    }
+
     window.run()?;
     Ok(())
 }

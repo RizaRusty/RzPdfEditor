@@ -1,4 +1,5 @@
 pub mod app;
+pub mod default_app;
 pub mod errors;
 pub mod pdf;
 pub mod recent;
